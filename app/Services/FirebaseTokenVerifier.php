@@ -84,6 +84,19 @@ class FirebaseTokenVerifier
      */
     public static function roleFor(string $uid, string $idToken): string
     {
+        // Cache 5 menit per uid (di /tmp instance serverless) supaya tidak membaca Firestore tiap request
+        $cacheFile = '/tmp/fb_role_' . sha1($uid) . '.json';
+        $cached = is_file($cacheFile) ? json_decode((string) @file_get_contents($cacheFile), true) : null;
+        if (is_array($cached) && ($cached['expires'] ?? 0) > time() && isset($cached['role'])) {
+            return (string) $cached['role'];
+        }
+        $role = self::fetchRole($uid, $idToken);
+        @file_put_contents($cacheFile, json_encode(['role' => $role, 'expires' => time() + 300]));
+        return $role;
+    }
+
+    private static function fetchRole(string $uid, string $idToken): string
+    {
         try {
             $url = sprintf(
                 'https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/users/%s',
