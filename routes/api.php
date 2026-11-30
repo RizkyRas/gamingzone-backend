@@ -10,6 +10,9 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\TipeRoomController;
+use App\Http\Controllers\Api\BannerController;
+use App\Http\Controllers\Api\ConsoleController;
+use App\Http\Controllers\Api\SettingController;
 
 /*
 |--------------------------------------------------------------------------
@@ -32,6 +35,18 @@ Route::get('/tipe-rooms', [TipeRoomController::class, 'index']);
 Route::post('/tipe-rooms', [TipeRoomController::class, 'store']);
 Route::match(['put', 'patch'], '/tipe-rooms/{id}', [TipeRoomController::class, 'update']);
 Route::delete('/tipe-rooms/{id}', [TipeRoomController::class, 'destroy']);
+
+// Banner promo, console & pengaturan aplikasi
+Route::get('/banners', [BannerController::class, 'index']);
+Route::post('/banners', [BannerController::class, 'store']);
+Route::match(['put', 'patch'], '/banners/{id}', [BannerController::class, 'update']);
+Route::delete('/banners/{id}', [BannerController::class, 'destroy']);
+Route::get('/consoles', [ConsoleController::class, 'index']);
+Route::post('/consoles', [ConsoleController::class, 'store']);
+Route::match(['put', 'patch'], '/consoles/{id}', [ConsoleController::class, 'update']);
+Route::delete('/consoles/{id}', [ConsoleController::class, 'destroy']);
+Route::get('/settings/{key}', [SettingController::class, 'show']);
+Route::match(['put', 'patch'], '/settings/{key}', [SettingController::class, 'update']);
 Route::get('/menus', [MenuController::class, 'index']);
 Route::get('/menus/{id}', [MenuController::class, 'show']);
 Route::post('/menus', [MenuController::class, 'store']);

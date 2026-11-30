@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Room;
 use App\Models\Booking;
+use App\Models\Banner;
 
 class RoomController extends Controller
 {
@@ -84,7 +85,14 @@ class RoomController extends Controller
             return response()->json(['success' => false, 'message' => 'Room tidak ditemukan'], 404);
         }
 
+        $oldNama = $room->nama;
         $room->update($request->validate($this->rules(true)));
+
+        // Nama paket berubah -> perbarui label di banner yang menunjuk paket ini
+        if ($room->nama !== $oldNama) {
+            Banner::where('target_paket_id', $room->firestore_id ?? (string) $room->id)
+                ->update(['target_paket_nama' => $room->nama]);
+        }
 
         return response()->json([
             'success' => true,

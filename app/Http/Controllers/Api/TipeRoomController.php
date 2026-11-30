@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use App\Models\TipeRoom;
 use App\Models\Room;
+use App\Models\Banner;
 
 class TipeRoomController extends Controller
 {
@@ -56,6 +57,8 @@ class TipeRoomController extends Controller
         // Ikut ganti nama tipe pada paket room yang memakainya
         if (isset($validated['nama']) && $validated['nama'] !== $oldNama) {
             Room::where('tipe', $oldNama)->update(['tipe' => $validated['nama']]);
+            // Banner promo yang menargetkan tipe ini juga ikut diganti
+            Banner::where('target_tipe', $oldNama)->update(['target_tipe' => $validated['nama']]);
         }
 
         return response()->json([
