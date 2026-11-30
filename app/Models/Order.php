@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    // Data pribadi pelanggan (dokumen lengkap) hanya lewat API v2 yang wajib login
+    protected $hidden = ['extra', 'firebase_uid'];
+
     protected $fillable = [
         'no_invoice',
         'user_id',

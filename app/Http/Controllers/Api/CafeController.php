@@ -33,6 +33,12 @@ class CafeController extends Controller
         $user = $request->user();
         $query = Order::with('items')->orderBy('id', 'desc');
 
+        // Tanpa login: hanya pesanan tamu (mis. dari Postman). Pesanan pelanggan aplikasi
+        // (punya firebase_uid) hanya bisa dilihat lewat /api/v2/cafe-orders yang wajib login.
+        if (!$user) {
+            $query->whereNull('firebase_uid');
+        }
+
         if ($user && $user->role !== 'admin') {
             $query->where('user_id', $user->id);
         } elseif ($request->filled('nama_pemesan')) {

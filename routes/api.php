@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\TipeRoomController;
 use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\ConsoleController;
 use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\TransactionDocController;
 
 /*
 |--------------------------------------------------------------------------
@@ -91,6 +92,17 @@ Route::post('/users', [UserController::class, 'store']);
 Route::get('/users/{id}', [UserController::class, 'show']);
 Route::match(['put', 'patch'], '/users/{id}', [UserController::class, 'update']);
 Route::delete('/users/{id}', [UserController::class, 'destroy']);
+
+// ── API v2: booking room & pesanan cafe (data pelanggan, wajib login Firebase) ──
+Route::get('/v2/bookings-public', [TransactionDocController::class, 'publicBookings']);
+Route::middleware('firebase.auth')->prefix('v2')->group(function () {
+    Route::post('/payments/sync', [TransactionDocController::class, 'syncPayment']);
+    Route::get('/{type}', [TransactionDocController::class, 'index'])->where('type', 'bookings|cafe-orders');
+    Route::post('/{type}', [TransactionDocController::class, 'store'])->where('type', 'bookings|cafe-orders');
+    Route::get('/{type}/{id}', [TransactionDocController::class, 'show'])->where('type', 'bookings|cafe-orders');
+    Route::match(['put', 'patch'], '/{type}/{id}', [TransactionDocController::class, 'update'])->where('type', 'bookings|cafe-orders');
+    Route::delete('/{type}/{id}', [TransactionDocController::class, 'destroy'])->where('type', 'bookings|cafe-orders');
+});
 
 // Cek login Firebase -> uid, email, role (dipakai web & Flutter)
 Route::middleware('firebase.auth')->get('/firebase/me', function (\Illuminate\Http\Request $request) {
