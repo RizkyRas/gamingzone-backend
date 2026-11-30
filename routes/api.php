@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\MenuController;
+use App\Http\Controllers\Api\TipeRoomController;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,6 +24,14 @@ Route::post('/login', [AuthController::class, 'login']);
 // Public Rooms & Menus Catalog
 Route::get('/rooms', [RoomController::class, 'index']);
 Route::get('/rooms/{id}', [RoomController::class, 'show']);
+Route::post('/rooms', [RoomController::class, 'store']);
+Route::match(['put', 'patch'], '/rooms/{id}', [RoomController::class, 'update']);
+Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
+Route::post('/rooms/{id}/rating', [RoomController::class, 'rate']);
+Route::get('/tipe-rooms', [TipeRoomController::class, 'index']);
+Route::post('/tipe-rooms', [TipeRoomController::class, 'store']);
+Route::match(['put', 'patch'], '/tipe-rooms/{id}', [TipeRoomController::class, 'update']);
+Route::delete('/tipe-rooms/{id}', [TipeRoomController::class, 'destroy']);
 Route::get('/menus', [MenuController::class, 'index']);
 Route::get('/menus/{id}', [MenuController::class, 'show']);
 Route::post('/menus', [MenuController::class, 'store']);
