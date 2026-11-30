@@ -8,6 +8,7 @@ class Menu extends Model
 {
     protected $fillable = [
         'nama',
+        'sub_judul',
         'kategori',
         'harga',
         'deskripsi',

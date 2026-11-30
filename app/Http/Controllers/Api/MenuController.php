@@ -46,6 +46,7 @@ class MenuController extends Controller
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
+            'sub_judul' => 'nullable|string|max:255',
             'kategori' => 'required|string|max:100',
             'harga' => 'required|numeric|min:0',
             'deskripsi' => 'nullable|string',
@@ -73,6 +74,7 @@ class MenuController extends Controller
 
         $validated = $request->validate([
             'nama' => 'sometimes|required|string|max:255',
+            'sub_judul' => 'nullable|string|max:255',
             'kategori' => 'sometimes|required|string|max:100',
             'harga' => 'sometimes|required|numeric|min:0',
             'deskripsi' => 'nullable|string',
