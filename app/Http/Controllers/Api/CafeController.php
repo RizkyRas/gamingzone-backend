@@ -113,7 +113,7 @@ class CafeController extends Controller
     public function updateOrderStatus(Request $request, $id)
     {
         $validated = $request->validate([
-            'status' => 'required|string|in:menunggu,menunggu_konfirmasi,pending_payment,diproses,diantar,selesai,dibatalkan',
+            'status' => 'required|string|in:menunggu,menunggu_konfirmasi,pending_payment,dikonfirmasi,diproses,diantar,selesai,dibatalkan',
             'status_pembayaran' => 'nullable|string|in:belum_bayar,dp,lunas,dibatalkan',
         ]);
 
