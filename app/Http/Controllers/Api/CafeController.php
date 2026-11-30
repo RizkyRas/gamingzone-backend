@@ -109,5 +109,33 @@ class CafeController extends Controller
             ], 201);
         });
     }
-}
 
+    public function updateOrderStatus(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:menunggu,menunggu_konfirmasi,pending_payment,diproses,diantar,selesai,dibatalkan',
+            'status_pembayaran' => 'nullable|string|in:belum_bayar,dp,lunas,dibatalkan',
+        ]);
+
+        $order = Order::with('items')->find($id);
+
+        if (!$order) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan cafe tidak ditemukan'
+            ], 404);
+        }
+
+        $order->status = $validated['status'];
+        if (!empty($validated['status_pembayaran'])) {
+            $order->status_pembayaran = $validated['status_pembayaran'];
+        }
+        $order->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status pesanan cafe berhasil diperbarui',
+            'data' => $order->load('items')
+        ]);
+    }
+}

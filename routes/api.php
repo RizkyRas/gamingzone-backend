@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::post('/public/bookings', [BookingController::class, 'store']);
 Route::get('/public/orders', [CafeController::class, 'getOrders']);
 Route::post('/public/orders', [CafeController::class, 'storeOrder']);
+Route::patch('/orders/{id}/status', [CafeController::class, 'updateOrderStatus']);
 Route::get('/public/notifications', [NotificationController::class, 'index']);
 
 // Users Management APIs
