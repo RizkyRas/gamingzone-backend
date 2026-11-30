@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CafeController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\MenuController;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,7 +23,11 @@ Route::post('/login', [AuthController::class, 'login']);
 // Public Rooms & Menus Catalog
 Route::get('/rooms', [RoomController::class, 'index']);
 Route::get('/rooms/{id}', [RoomController::class, 'show']);
-Route::get('/menus', [CafeController::class, 'getMenus']);
+Route::get('/menus', [MenuController::class, 'index']);
+Route::get('/menus/{id}', [MenuController::class, 'show']);
+Route::post('/menus', [MenuController::class, 'store']);
+Route::match(['put', 'patch'], '/menus/{id}', [MenuController::class, 'update']);
+Route::delete('/menus/{id}', [MenuController::class, 'destroy']);
 
 // Midtrans Payment APIs
 Route::post('/payments/create-transaction', [PaymentController::class, 'createTransaction']);
