@@ -92,6 +92,18 @@ Route::get('/users/{id}', [UserController::class, 'show']);
 Route::match(['put', 'patch'], '/users/{id}', [UserController::class, 'update']);
 Route::delete('/users/{id}', [UserController::class, 'destroy']);
 
+// Cek login Firebase -> uid, email, role (dipakai web & Flutter)
+Route::middleware('firebase.auth')->get('/firebase/me', function (\Illuminate\Http\Request $request) {
+    return response()->json([
+        'success' => true,
+        'data' => [
+            'uid' => $request->attributes->get('firebase_uid'),
+            'email' => $request->attributes->get('firebase_email'),
+            'role' => $request->attributes->get('firebase_role'),
+        ],
+    ]);
+});
+
 // QA & Testing Endpoint for 500 Internal Server Error
 Route::get('/test-500', function () {
     return response()->json([
