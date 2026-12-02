@@ -11,6 +11,11 @@
   },
   "routes": [
     {
+      "src": "/img/(.*)",
+      "dest": "https://res.cloudinary.com/djmispkcx/image/upload/$1",
+      "headers": { "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" }
+    },
+    {
       "src": "/(.*)",
       "dest": "/api/index.php"
     }
