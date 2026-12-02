@@ -22,11 +22,26 @@ class TransactionDocController extends Controller
         abort_unless(isset(TransactionDocs::TYPES[$type]), 404, 'Jenis data tidak dikenal');
     }
 
+    /** id user MySQL dengan email yang sama dengan akun Firebase yang login (atau null) */
+    private function mysqlUserId(Request $request): ?int
+    {
+        $email = $request->attributes->get('firebase_email');
+        if (!$email) return null;
+        if (!$request->attributes->has('mysql_user_id')) {
+            $id = DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->value('id');
+            $request->attributes->set('mysql_user_id', $id ? (int) $id : null);
+        }
+        return $request->attributes->get('mysql_user_id');
+    }
+
     private function isOwner(Request $request, object $row): bool
     {
         $uid = $request->attributes->get('firebase_uid');
         $email = $request->attributes->get('firebase_email');
         if ($row->firebase_uid && $row->firebase_uid === $uid) return true;
+        // Transaksi yang dibuat lewat REST API Laravel (token Sanctum) dengan akun yang sama
+        $mysqlId = $this->mysqlUserId($request);
+        if ($mysqlId && (int) ($row->user_id ?? 0) === $mysqlId) return true;
         $rowEmail = strtolower((string) ($row->email_pemesan ?? ''));
         if ($email && $rowEmail !== '' && $rowEmail === $email) return true;
         $doc = $row->extra ? (json_decode($row->extra, true) ?: []) : [];
@@ -49,8 +64,13 @@ class TransactionDocController extends Controller
         if (!$request->attributes->get('is_admin')) {
             $uid = $request->attributes->get('firebase_uid');
             $email = $request->attributes->get('firebase_email');
-            $q->where(function ($w) use ($uid, $email, $type) {
+            $mysqlId = $this->mysqlUserId($request);
+            $q->where(function ($w) use ($uid, $email, $type, $mysqlId) {
                 $w->where('firebase_uid', $uid);
+                // termasuk transaksi dari REST API Laravel (Postman) milik akun dengan email yang sama
+                if ($mysqlId) {
+                    $w->orWhere('user_id', $mysqlId);
+                }
                 if ($email && $type === 'bookings') {
                     $w->orWhereRaw('LOWER(email_pemesan) = ?', [$email]);
                 }

@@ -105,10 +105,14 @@ class TransactionDocs
         $lunas = $row->status !== 'dibatalkan'
             && ($row->status_pembayaran === 'lunas' || in_array($row->status, ['selesai', 'diproses'], true));
 
+        // Pesanan dari REST API Laravel (Postman) dengan akun: ambil email akunnya
+        $emailUser = $row->user_id ? DB::table('users')->where('id', $row->user_id)->value('email') : null;
+
         return [
             'noInvoice' => $row->no_invoice,
             'invoiceNo' => $row->no_invoice,
             'userId' => $row->firebase_uid,
+            'emailUser' => $emailUser,
             'namaPemesan' => $row->nama_pemesan,
             'namaUser' => $row->nama_pemesan,
             'nomorMeja' => $row->nomor_meja,
