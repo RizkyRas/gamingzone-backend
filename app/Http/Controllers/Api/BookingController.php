@@ -93,6 +93,20 @@ class BookingController extends Controller
             'catatan' => $validated['catatan'] ?? null,
         ]);
 
+        // Notifikasi ke admin (muncul di menu Notifikasi web & mobile)
+        \App\Services\AdminNotifier::push([
+            'tipe' => 'booking_baru',
+            'judul' => '🎮 Booking Room Baru (REST API)',
+            'pesan' => "{$booking->nama_pemesan} memesan {$room->nama} ({$booking->jam_mulai} - {$jamSelesai}, "
+                . date('d-m-Y', strtotime($booking->tanggal_booking)) . '), menunggu pembayaran DP Rp '
+                . number_format((float) $dp, 0, ',', '.'),
+            'bookingId' => (string) $booking->id,
+            'namaUser' => $booking->nama_pemesan,
+            'namaRoom' => $room->nama,
+            'noInvoice' => $booking->no_invoice,
+            'dp' => (float) $dp,
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Reservasi booking berhasil dibuat, silakan lanjutkan pembayaran DP.',

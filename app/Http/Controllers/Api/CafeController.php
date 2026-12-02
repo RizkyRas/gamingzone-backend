@@ -108,6 +108,19 @@ class CafeController extends Controller
                 $order->items()->create($data);
             }
 
+            // Notifikasi ke admin (muncul di menu Notifikasi web & mobile)
+            $jumlahItem = array_sum(array_column($itemsData, 'qty'));
+            \App\Services\AdminNotifier::push([
+                'tipe' => 'pesanan_cafe_baru',
+                'judul' => '🍽️ Pesanan Cafe Baru (REST API)',
+                'pesan' => "{$order->nama_pemesan} memesan {$jumlahItem} item cafe ({$order->nomor_meja}) senilai Rp "
+                    . number_format((float) $order->total_harga, 0, ',', '.'),
+                'pesananCafeId' => (string) $order->id,
+                'namaUser' => $order->nama_pemesan,
+                'totalHarga' => (float) $order->total_harga,
+                'noInvoice' => $order->no_invoice,
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Pesanan cafe berhasil dibuat',
