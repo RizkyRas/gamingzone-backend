@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\ConsoleController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\TransactionDocController;
+use App\Http\Controllers\Api\AppDocController;
 
 /*
 |--------------------------------------------------------------------------
@@ -102,6 +103,16 @@ Route::middleware('firebase.auth')->prefix('v2')->group(function () {
     Route::get('/{type}/{id}', [TransactionDocController::class, 'show'])->where('type', 'bookings|cafe-orders');
     Route::match(['put', 'patch'], '/{type}/{id}', [TransactionDocController::class, 'update'])->where('type', 'bookings|cafe-orders');
     Route::delete('/{type}/{id}', [TransactionDocController::class, 'destroy'])->where('type', 'bookings|cafe-orders');
+
+    // Notifikasi pelanggan & admin, favorit, rating
+    $docTypes = 'notifikasi|notifikasi-admin|favorites|ratings';
+    Route::get('/docs/{type}', [AppDocController::class, 'index'])->where('type', $docTypes);
+    Route::post('/docs/{type}', [AppDocController::class, 'store'])->where('type', $docTypes);
+    Route::patch('/docs/{type}', [AppDocController::class, 'bulkUpdate'])->where('type', $docTypes);
+    Route::get('/docs/{type}/{id}', [AppDocController::class, 'show'])->where('type', $docTypes);
+    Route::put('/docs/{type}/{id}', [AppDocController::class, 'upsert'])->where('type', $docTypes);
+    Route::patch('/docs/{type}/{id}', [AppDocController::class, 'update'])->where('type', $docTypes);
+    Route::delete('/docs/{type}/{id}', [AppDocController::class, 'destroy'])->where('type', $docTypes);
 });
 
 // Cek login Firebase -> uid, email, role (dipakai web & Flutter)
