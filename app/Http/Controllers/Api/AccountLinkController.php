@@ -54,6 +54,30 @@ class AccountLinkController extends Controller
         return response()->json(['success' => true, 'message' => 'Akun terhubung', 'data' => ['mysql_user_id' => $user->id]]);
     }
 
+    /**
+     * Samakan nama & no HP di akun MySQL yang terhubung setelah pelanggan mengubah profil
+     * di aplikasi. Hanya mengubah akun milik pemanggil sendiri (lewat users.firebase_uid).
+     */
+    public function updateProfile(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'no_hp' => 'sometimes|nullable|string|max:30',
+        ]);
+        $id = self::mysqlUserIdFor($request);
+        if (!$id) {
+            return response()->json(['success' => true, 'message' => 'Akun belum terhubung ke MySQL', 'data' => null]);
+        }
+        $patch = [];
+        if (array_key_exists('name', $validated) && trim($validated['name']) !== '') $patch['name'] = trim($validated['name']);
+        if (array_key_exists('no_hp', $validated)) $patch['no_hp'] = trim((string) $validated['no_hp']);
+        if ($patch) {
+            $patch['updated_at'] = now();
+            DB::table('users')->where('id', $id)->update($patch);
+        }
+        return response()->json(['success' => true, 'message' => 'Profil MySQL diperbarui', 'data' => ['mysql_user_id' => $id]]);
+    }
+
     /** id user MySQL yang terhubung ke akun Firebase pemanggil (atau null) */
     public static function mysqlUserIdFor(Request $request): ?int
     {
