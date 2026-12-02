@@ -60,7 +60,9 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role'] ?? 'customer',
+            // Endpoint ini terbuka (registrasi), jadi akun baru SELALU customer.
+            // Menjadikan admin hanya lewat PATCH /users/{id} oleh admin.
+            'role' => 'customer',
             'no_hp' => $validated['no_hp'] ?? null,
         ]);
 
