@@ -260,6 +260,8 @@ class TransactionDocController extends Controller
         $mt = $res->json() ?: [];
         $trx = $mt['transaction_status'] ?? null;
         $fraud = $mt['fraud_status'] ?? null;
+        error_log('[payments/sync] ' . $orderId . ' http=' . $res->status() . ' code=' . ($mt['status_code'] ?? '-')
+            . ' trx=' . ($trx ?? '-') . ' type=' . ($mt['payment_type'] ?? '-') . ' msg=' . ($mt['status_message'] ?? '-'));
 
         // Pemetaan status sama dengan webhook midtrans-backend (api/notification.js)
         $newStatus = null;
