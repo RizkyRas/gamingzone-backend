@@ -16,6 +16,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Login Firebase (Bearer Firebase ID Token) untuk data pribadi pelanggan
         $middleware->alias([
             'firebase.auth' => \App\Http\Middleware\FirebaseAuth::class,
+            'admin.any' => \App\Http\Middleware\AdminAny::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

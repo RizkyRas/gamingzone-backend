@@ -89,11 +89,15 @@ Route::patch('/orders/{id}/status', [CafeController::class, 'updateOrderStatus']
 Route::get('/public/notifications', [NotificationController::class, 'index']);
 
 // Users Management APIs
-Route::get('/users', [UserController::class, 'index']);
+// Daftar akun baru: terbuka (registrasi)
 Route::post('/users', [UserController::class, 'store']);
-Route::get('/users/{id}', [UserController::class, 'show']);
-Route::match(['put', 'patch'], '/users/{id}', [UserController::class, 'update']);
-Route::delete('/users/{id}', [UserController::class, 'destroy']);
+// Lihat / ubah / hapus user: KHUSUS ADMIN (token Laravel admin dari POST /login, atau token Firebase admin)
+Route::middleware('admin.any')->group(function () {
+    Route::get('/users', [UserController::class, 'index']);
+    Route::get('/users/{id}', [UserController::class, 'show']);
+    Route::match(['put', 'patch'], '/users/{id}', [UserController::class, 'update']);
+    Route::delete('/users/{id}', [UserController::class, 'destroy']);
+});
 
 // ── API v2: booking room & pesanan cafe (data pelanggan, wajib login Firebase) ──
 Route::get('/v2/bookings-public', [TransactionDocController::class, 'publicBookings']);
