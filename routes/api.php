@@ -27,34 +27,46 @@ use App\Http\Controllers\Api\AccountLinkController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-// Public Rooms & Menus Catalog
+// Katalog: LIHAT terbuka untuk semua orang
 Route::get('/rooms', [RoomController::class, 'index']);
 Route::get('/rooms/{id}', [RoomController::class, 'show']);
-Route::post('/rooms', [RoomController::class, 'store']);
-Route::match(['put', 'patch'], '/rooms/{id}', [RoomController::class, 'update']);
-Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
-Route::post('/rooms/{id}/rating', [RoomController::class, 'rate']);
 Route::get('/tipe-rooms', [TipeRoomController::class, 'index']);
-Route::post('/tipe-rooms', [TipeRoomController::class, 'store']);
-Route::match(['put', 'patch'], '/tipe-rooms/{id}', [TipeRoomController::class, 'update']);
-Route::delete('/tipe-rooms/{id}', [TipeRoomController::class, 'destroy']);
-
-// Banner promo, console & pengaturan aplikasi
 Route::get('/banners', [BannerController::class, 'index']);
-Route::post('/banners', [BannerController::class, 'store']);
-Route::match(['put', 'patch'], '/banners/{id}', [BannerController::class, 'update']);
-Route::delete('/banners/{id}', [BannerController::class, 'destroy']);
 Route::get('/consoles', [ConsoleController::class, 'index']);
-Route::post('/consoles', [ConsoleController::class, 'store']);
-Route::match(['put', 'patch'], '/consoles/{id}', [ConsoleController::class, 'update']);
-Route::delete('/consoles/{id}', [ConsoleController::class, 'destroy']);
 Route::get('/settings/{key}', [SettingController::class, 'show']);
-Route::match(['put', 'patch'], '/settings/{key}', [SettingController::class, 'update']);
 Route::get('/menus', [MenuController::class, 'index']);
 Route::get('/menus/{id}', [MenuController::class, 'show']);
-Route::post('/menus', [MenuController::class, 'store']);
-Route::match(['put', 'patch'], '/menus/{id}', [MenuController::class, 'update']);
-Route::delete('/menus/{id}', [MenuController::class, 'destroy']);
+
+// Beri rating room: wajib login (token Laravel atau Firebase)
+Route::middleware('admin.any:login')->post('/rooms/{id}/rating', [RoomController::class, 'rate']);
+
+// Katalog: TAMBAH / UBAH / HAPUS khusus admin
+// (token Laravel admin dari POST /login, atau token Firebase admin dari web & aplikasi)
+Route::middleware('admin.any')->group(function () {
+    Route::post('/rooms', [RoomController::class, 'store']);
+    Route::match(['put', 'patch'], '/rooms/{id}', [RoomController::class, 'update']);
+    Route::delete('/rooms/{id}', [RoomController::class, 'destroy']);
+    Route::post('/tipe-rooms', [TipeRoomController::class, 'store']);
+    Route::match(['put', 'patch'], '/tipe-rooms/{id}', [TipeRoomController::class, 'update']);
+    Route::delete('/tipe-rooms/{id}', [TipeRoomController::class, 'destroy']);
+    Route::post('/banners', [BannerController::class, 'store']);
+    Route::match(['put', 'patch'], '/banners/{id}', [BannerController::class, 'update']);
+    Route::delete('/banners/{id}', [BannerController::class, 'destroy']);
+    Route::post('/consoles', [ConsoleController::class, 'store']);
+    Route::match(['put', 'patch'], '/consoles/{id}', [ConsoleController::class, 'update']);
+    Route::delete('/consoles/{id}', [ConsoleController::class, 'destroy']);
+    Route::match(['put', 'patch'], '/settings/{key}', [SettingController::class, 'update']);
+    Route::post('/menus', [MenuController::class, 'store']);
+    Route::match(['put', 'patch'], '/menus/{id}', [MenuController::class, 'update']);
+    Route::delete('/menus/{id}', [MenuController::class, 'destroy']);
+
+    // Ubah status booking & pesanan cafe
+    Route::patch('/bookings/{id}/status', [BookingController::class, 'updateStatus']);
+    Route::patch('/orders/{id}/status', [CafeController::class, 'updateOrderStatus']);
+
+    // Notifikasi lama (tabel notifications) untuk admin
+    Route::get('/public/notifications', [NotificationController::class, 'index']);
+});
 
 // Midtrans Payment APIs
 Route::post('/payments/create-transaction', [PaymentController::class, 'createTransaction']);
@@ -69,7 +81,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/bookings', [BookingController::class, 'store']);
     Route::get('/bookings/{id}', [BookingController::class, 'show']);
-    Route::patch('/bookings/{id}/status', [BookingController::class, 'updateStatus']);
 
     // Orders Cafe
     Route::get('/orders', [CafeController::class, 'getOrders']);
@@ -85,8 +96,6 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::post('/public/bookings', [BookingController::class, 'store']);
 Route::get('/public/orders', [CafeController::class, 'getOrders']);
 Route::post('/public/orders', [CafeController::class, 'storeOrder']);
-Route::patch('/orders/{id}/status', [CafeController::class, 'updateOrderStatus']);
-Route::get('/public/notifications', [NotificationController::class, 'index']);
 
 // Users Management APIs
 // Daftar akun baru: terbuka (registrasi)

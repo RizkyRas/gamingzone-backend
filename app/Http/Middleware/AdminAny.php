@@ -15,32 +15,36 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AdminAny
 {
-    public function handle(Request $request, Closure $next): Response
+    /** $level: 'admin' (bawaan) = khusus admin; 'login' = siapa pun yang sudah login */
+    public function handle(Request $request, Closure $next, string $level = 'admin'): Response
     {
         $token = (string) $request->bearerToken();
         if ($token === '') {
-            return response()->json(['success' => false, 'message' => 'Silakan login sebagai admin terlebih dahulu'], 401);
+            $msg = $level === 'login' ? 'Silakan login terlebih dahulu' : 'Silakan login sebagai admin terlebih dahulu';
+            return response()->json(['success' => false, 'message' => $msg], 401);
         }
 
-        // 1. Token Laravel (Sanctum)
         if (!str_contains($token, '.')) {
+            // 1. Token Laravel (Sanctum)
             $user = PersonalAccessToken::findToken($token)?->tokenable;
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Token tidak valid'], 401);
             }
-            if (($user->role ?? null) !== 'admin') {
-                return response()->json(['success' => false, 'message' => 'Akses khusus admin'], 403);
+            $request->setUserResolver(fn () => $user);
+            $isAdmin = ($user->role ?? null) === 'admin';
+        } else {
+            // 2. Firebase ID token (JWT)
+            try {
+                $claims = FirebaseTokenVerifier::verify($token);
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => 'Sesi login tidak valid'], 401);
             }
-            return $next($request);
+            $isAdmin = FirebaseTokenVerifier::roleFor($claims['sub'], $token) === 'admin';
+            $request->attributes->set('firebase_uid', $claims['sub']);
         }
 
-        // 2. Firebase ID token (JWT)
-        try {
-            $claims = FirebaseTokenVerifier::verify($token);
-        } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'message' => 'Sesi login tidak valid'], 401);
-        }
-        if (FirebaseTokenVerifier::roleFor($claims['sub'], $token) !== 'admin') {
+        $request->attributes->set('is_admin', $isAdmin);
+        if ($level !== 'login' && !$isAdmin) {
             return response()->json(['success' => false, 'message' => 'Akses khusus admin'], 403);
         }
         return $next($request);

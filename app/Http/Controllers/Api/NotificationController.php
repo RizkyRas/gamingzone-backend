@@ -15,13 +15,13 @@ class NotificationController extends Controller
 
         $query = Notification::orderBy('id', 'desc');
 
-        if ($target === 'admin' || ($user && $user->role === 'admin')) {
+        // Notifikasi admin hanya untuk admin; user lain hanya notifikasinya sendiri
+        if (($user && $user->role === 'admin') || $request->attributes->get('is_admin')) {
             $query->where('target', 'admin');
+        } elseif ($user) {
+            $query->where('target', 'user')->where('user_id', $user->id);
         } else {
-            $query->where('target', 'user');
-            if ($user) {
-                $query->where('user_id', $user->id);
-            }
+            $query->whereRaw('0 = 1');
         }
 
         return response()->json([
@@ -33,6 +33,13 @@ class NotificationController extends Controller
     public function markAsRead(Request $request, $id)
     {
         $notification = Notification::findOrFail($id);
+        $user = $request->user();
+        $boleh = $user && ($user->role === 'admin'
+            ? $notification->target === 'admin'
+            : ($notification->target === 'user' && (int) $notification->user_id === (int) $user->id));
+        if (!$boleh) {
+            return response()->json(['success' => false, 'message' => 'Notifikasi tidak ditemukan'], 404);
+        }
         $notification->update(['dibaca' => true]);
 
         return response()->json([
@@ -48,13 +55,13 @@ class NotificationController extends Controller
 
         $query = Notification::where('dibaca', false);
 
-        if ($target === 'admin' || ($user && $user->role === 'admin')) {
+        // Notifikasi admin hanya untuk admin; user lain hanya notifikasinya sendiri
+        if (($user && $user->role === 'admin') || $request->attributes->get('is_admin')) {
             $query->where('target', 'admin');
+        } elseif ($user) {
+            $query->where('target', 'user')->where('user_id', $user->id);
         } else {
-            $query->where('target', 'user');
-            if ($user) {
-                $query->where('user_id', $user->id);
-            }
+            $query->whereRaw('0 = 1');
         }
 
         $query->update(['dibaca' => true]);

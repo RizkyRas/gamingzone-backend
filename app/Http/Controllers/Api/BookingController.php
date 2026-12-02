@@ -127,9 +127,15 @@ class BookingController extends Controller
         ], 201);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $booking = Booking::with('room')->find($id);
+        $user = $request->user();
+
+        // Hanya pemilik booking atau admin
+        if ($booking && $user && $user->role !== 'admin' && (int) $booking->user_id !== (int) $user->id) {
+            $booking = null;
+        }
 
         if (!$booking) {
             return response()->json([
