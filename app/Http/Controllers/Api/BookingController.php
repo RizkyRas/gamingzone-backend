@@ -161,6 +161,27 @@ class BookingController extends Controller
 
         $booking->update($validated);
 
+        // Notifikasi ke pelanggan pemilik booking (lonceng Notifikasi di web & HP)
+        $pesanStatus = [
+            'dikonfirmasi' => ['Booking Room Dikonfirmasi ✅', 'Booking kamu sudah dikonfirmasi. Sampai jumpa di Gaming Zone!'],
+            'selesai' => ['Sesi Bermain Selesai 🎮', 'Terima kasih sudah bermain. Jangan lupa beri rating room-nya ya!'],
+            'dibatalkan' => ['Booking Dibatalkan ❌', 'Booking kamu dibatalkan. Hubungi admin bila ada pertanyaan.'],
+        ];
+        if (!empty($validated['status']) && $booking->user_id && isset($pesanStatus[$booking->status])) {
+            $owner = DB::table('users')->where('id', $booking->user_id)->first();
+            if ($owner) {
+                $room = $booking->room_id ? Room::find($booking->room_id) : null;
+                \App\Services\AdminNotifier::pushUser($owner, [
+                    'tipe' => 'status_booking_' . $booking->status,
+                    'judul' => $pesanStatus[$booking->status][0],
+                    'pesan' => $pesanStatus[$booking->status][1] . ' (' . ($room->nama ?? 'Room') . ', '
+                        . date('d-m-Y', strtotime($booking->tanggal_booking)) . ' ' . substr((string) $booking->jam_mulai, 0, 5) . ')',
+                    'refId' => (string) $booking->id,
+                    'source' => 'booking',
+                ]);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Status booking berhasil diperbarui',

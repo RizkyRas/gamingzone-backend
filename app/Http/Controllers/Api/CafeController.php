@@ -163,6 +163,27 @@ class CafeController extends Controller
         }
         $order->save();
 
+        // Notifikasi ke pelanggan pemilik pesanan (lonceng Notifikasi di web & HP)
+        $pesanStatus = [
+            'dikonfirmasi' => ['Pesanan Cafe Dikonfirmasi ✅', 'Pesanan cafe kamu sudah dikonfirmasi dan akan segera disiapkan.'],
+            'diproses' => ['Pesanan Sedang Disiapkan 👨‍🍳', 'Pesanan cafe kamu sedang disiapkan.'],
+            'diantar' => ['Pesanan Sedang Diantar 🚀', "Pesanan cafe kamu sedang diantar ke {$order->nomor_meja}."],
+            'selesai' => ['Pesanan Selesai 🎉', 'Pesanan cafe kamu sudah selesai. Selamat menikmati!'],
+            'dibatalkan' => ['Pesanan Dibatalkan ❌', 'Pesanan cafe kamu dibatalkan. Hubungi kasir bila ada pertanyaan.'],
+        ];
+        if ($order->user_id && isset($pesanStatus[$order->status])) {
+            $owner = DB::table('users')->where('id', $order->user_id)->first();
+            if ($owner) {
+                \App\Services\AdminNotifier::pushUser($owner, [
+                    'tipe' => 'status_cafe_' . $order->status,
+                    'judul' => $pesanStatus[$order->status][0],
+                    'pesan' => $pesanStatus[$order->status][1] . " (Invoice {$order->no_invoice})",
+                    'refId' => (string) $order->id,
+                    'source' => 'cafe',
+                ]);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Status pesanan cafe berhasil diperbarui',
