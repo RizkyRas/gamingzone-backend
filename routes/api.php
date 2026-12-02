@@ -114,6 +114,7 @@ Route::middleware('firebase.auth')->prefix('v2')->group(function () {
     Route::post('/payments/sync', [TransactionDocController::class, 'syncPayment']);
     Route::post('/link-account', [AccountLinkController::class, 'link']);
     Route::patch('/me/profile', [AccountLinkController::class, 'updateProfile']);
+    Route::patch('/me/password', [AccountLinkController::class, 'updatePassword']);
     Route::get('/{type}', [TransactionDocController::class, 'index'])->where('type', 'bookings|cafe-orders');
     Route::post('/{type}', [TransactionDocController::class, 'store'])->where('type', 'bookings|cafe-orders');
     Route::get('/{type}/{id}', [TransactionDocController::class, 'show'])->where('type', 'bookings|cafe-orders');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -76,6 +77,42 @@ class AccountLinkController extends Controller
             DB::table('users')->where('id', $id)->update($patch);
         }
         return response()->json(['success' => true, 'message' => 'Profil MySQL diperbarui', 'data' => ['mysql_user_id' => $id]]);
+    }
+
+    /**
+     * Samakan password akun MySQL setelah password login aplikasi (Firebase) diubah di
+     * Pengaturan Akun web / aplikasi, supaya login REST API (POST /login) tetap sama.
+     * Hanya untuk akun milik pemanggil: yang sudah terhubung, atau yang emailnya sama DAN
+     * password lamanya cocok dengan password MySQL (sekaligus dihubungkan).
+     */
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|max:255',
+            'current_password' => 'nullable|string|max:255',
+        ]);
+        $uid = (string) $request->attributes->get('firebase_uid');
+        $id = self::mysqlUserIdFor($request);
+
+        if (!$id && !empty($validated['current_password'])) {
+            $email = (string) $request->attributes->get('firebase_email');
+            $user = $email !== '' ? DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->first() : null;
+            if ($user && Hash::check($validated['current_password'], $user->password)) {
+                DB::table('users')->where('firebase_uid', $uid)->where('id', '!=', $user->id)->update(['firebase_uid' => null]);
+                DB::table('users')->where('id', $user->id)->update(['firebase_uid' => $uid]);
+                $id = (int) $user->id;
+            }
+        }
+
+        if (!$id) {
+            return response()->json(['success' => true, 'message' => 'Akun MySQL belum terhubung, password MySQL tidak diubah', 'data' => ['synced' => false]]);
+        }
+
+        DB::table('users')->where('id', $id)->update([
+            'password' => Hash::make($validated['password']),
+            'updated_at' => now(),
+        ]);
+        return response()->json(['success' => true, 'message' => 'Password MySQL ikut diperbarui', 'data' => ['synced' => true]]);
     }
 
     /** id user MySQL yang terhubung ke akun Firebase pemanggil (atau null) */
