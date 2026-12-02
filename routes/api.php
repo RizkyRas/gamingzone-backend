@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ConsoleController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\TransactionDocController;
 use App\Http\Controllers\Api\AppDocController;
+use App\Http\Controllers\Api\AccountLinkController;
 
 /*
 |--------------------------------------------------------------------------
@@ -98,6 +99,7 @@ Route::delete('/users/{id}', [UserController::class, 'destroy']);
 Route::get('/v2/bookings-public', [TransactionDocController::class, 'publicBookings']);
 Route::middleware('firebase.auth')->prefix('v2')->group(function () {
     Route::post('/payments/sync', [TransactionDocController::class, 'syncPayment']);
+    Route::post('/link-account', [AccountLinkController::class, 'link']);
     Route::get('/{type}', [TransactionDocController::class, 'index'])->where('type', 'bookings|cafe-orders');
     Route::post('/{type}', [TransactionDocController::class, 'store'])->where('type', 'bookings|cafe-orders');
     Route::get('/{type}/{id}', [TransactionDocController::class, 'show'])->where('type', 'bookings|cafe-orders');

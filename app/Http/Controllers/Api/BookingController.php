@@ -107,6 +107,19 @@ class BookingController extends Controller
             'dp' => (float) $dp,
         ]);
 
+        // Notifikasi ke pelanggan pemilik akun (bila booking dengan token login)
+        if ($user) {
+            \App\Services\AdminNotifier::pushUser(\Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->first(), [
+                'tipe' => 'booking_dibuat',
+                'judul' => 'Booking Room Dibuat 🎮',
+                'pesan' => "Booking {$room->nama} tanggal " . date('d-m-Y', strtotime($booking->tanggal_booking))
+                    . " ({$booking->jam_mulai} - {$jamSelesai}) berhasil dibuat. Silakan bayar DP Rp "
+                    . number_format((float) $dp, 0, ',', '.') . '.',
+                'refId' => (string) $booking->id,
+                'source' => 'booking',
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Reservasi booking berhasil dibuat, silakan lanjutkan pembayaran DP.',

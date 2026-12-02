@@ -22,16 +22,17 @@ class TransactionDocController extends Controller
         abort_unless(isset(TransactionDocs::TYPES[$type]), 404, 'Jenis data tidak dikenal');
     }
 
-    /** id user MySQL dengan email yang sama dengan akun Firebase yang login (atau null) */
+    /** id user MySQL yang TERHUBUNG (lewat /v2/link-account) ke akun Firebase pemanggil */
     private function mysqlUserId(Request $request): ?int
     {
-        $email = $request->attributes->get('firebase_email');
-        if (!$email) return null;
-        if (!$request->attributes->has('mysql_user_id')) {
-            $id = DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->value('id');
-            $request->attributes->set('mysql_user_id', $id ? (int) $id : null);
-        }
-        return $request->attributes->get('mysql_user_id');
+        return AccountLinkController::mysqlUserIdFor($request);
+    }
+
+    /** Baris dari REST API Laravel (Postman) milik akun MySQL yang terhubung */
+    private function isLinkedLaravelRow(Request $request, object $row): bool
+    {
+        $mysqlId = $this->mysqlUserId($request);
+        return $mysqlId && !$row->firebase_uid && (int) ($row->user_id ?? 0) === $mysqlId;
     }
 
     private function isOwner(Request $request, object $row): bool
@@ -39,15 +40,30 @@ class TransactionDocController extends Controller
         $uid = $request->attributes->get('firebase_uid');
         $email = $request->attributes->get('firebase_email');
         if ($row->firebase_uid && $row->firebase_uid === $uid) return true;
-        // Transaksi yang dibuat lewat REST API Laravel (token Sanctum) dengan akun yang sama
-        $mysqlId = $this->mysqlUserId($request);
-        if ($mysqlId && (int) ($row->user_id ?? 0) === $mysqlId) return true;
+        // Transaksi yang dibuat lewat REST API Laravel (token Sanctum) oleh akun yang terhubung
+        if ($this->isLinkedLaravelRow($request, $row)) return true;
+        // Pencocokan email HANYA untuk data dari aplikasi (punya dokumen `extra`).
+        // Data dari REST API Laravel tidak dicocokkan lewat email (email bisa didaftarkan orang lain).
+        if (!$row->extra) return false;
         $rowEmail = strtolower((string) ($row->email_pemesan ?? ''));
         if ($email && $rowEmail !== '' && $rowEmail === $email) return true;
-        $doc = $row->extra ? (json_decode($row->extra, true) ?: []) : [];
+        $doc = json_decode($row->extra, true) ?: [];
         if (($doc['userId'] ?? null) === $uid) return true;
         if ($email && strtolower((string) ($doc['emailUser'] ?? '')) === $email) return true;
         return false;
+    }
+
+    /**
+     * Dokumen untuk dikirim ke klien. Transaksi dari REST API Laravel milik akun yang
+     * terhubung diberi userId = uid pemanggil, supaya filter riwayat di aplikasi ikut menampilkannya.
+     */
+    private function docFor(Request $request, string $type, object $row): array
+    {
+        $doc = TransactionDocs::toDoc($type, $row);
+        if (empty($doc['userId']) && $this->isLinkedLaravelRow($request, $row)) {
+            $doc['userId'] = $request->attributes->get('firebase_uid');
+        }
+        return $doc;
     }
 
     private function canAccess(Request $request, object $row): bool
@@ -67,12 +83,13 @@ class TransactionDocController extends Controller
             $mysqlId = $this->mysqlUserId($request);
             $q->where(function ($w) use ($uid, $email, $type, $mysqlId) {
                 $w->where('firebase_uid', $uid);
-                // termasuk transaksi dari REST API Laravel (Postman) milik akun dengan email yang sama
+                // transaksi dari REST API Laravel (Postman) milik akun MySQL yang terhubung
                 if ($mysqlId) {
-                    $w->orWhere('user_id', $mysqlId);
+                    $w->orWhere(fn ($x) => $x->whereNull('firebase_uid')->where('user_id', $mysqlId));
                 }
+                // pencocokan email hanya untuk data dari aplikasi (punya dokumen `extra`)
                 if ($email && $type === 'bookings') {
-                    $w->orWhereRaw('LOWER(email_pemesan) = ?', [$email]);
+                    $w->orWhere(fn ($x) => $x->whereNotNull('extra')->whereRaw('LOWER(email_pemesan) = ?', [$email]));
                 }
                 if ($email) {
                     $w->orWhere('extra', 'like', '%"emailUser":"' . addcslashes($email, '%_"\\') . '"%');
@@ -80,7 +97,7 @@ class TransactionDocController extends Controller
             });
         }
 
-        $docs = $q->get()->map(fn ($row) => TransactionDocs::toDoc($type, $row))->values();
+        $docs = $q->get()->map(fn ($row) => $this->docFor($request, $type, $row))->values();
 
         return response()->json(['success' => true, 'data' => $docs]);
     }
@@ -92,7 +109,7 @@ class TransactionDocController extends Controller
         if (!$row || !$this->canAccess($request, $row)) {
             return response()->json(['success' => false, 'message' => 'Data tidak ditemukan'], 404);
         }
-        return response()->json(['success' => true, 'data' => TransactionDocs::toDoc($type, $row)]);
+        return response()->json(['success' => true, 'data' => $this->docFor($request, $type, $row)]);
     }
 
     public function store(Request $request, string $type)
@@ -165,7 +182,7 @@ class TransactionDocController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data berhasil diperbarui',
-            'data' => TransactionDocs::toDoc($type, $fresh),
+            'data' => $this->docFor($request, $type, $fresh),
         ]);
     }
 
@@ -271,7 +288,7 @@ class TransactionDocController extends Controller
             'midtrans_status' => $trx,
             'midtrans_status_code' => $mt['status_code'] ?? (string) $res->status(),
             'status_diperbarui' => $changed,
-            'data' => TransactionDocs::toDoc($type, $fresh),
+            'data' => $this->docFor($request, $type, $fresh),
         ]);
     }
 }

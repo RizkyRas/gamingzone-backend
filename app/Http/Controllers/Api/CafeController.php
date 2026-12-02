@@ -121,6 +121,18 @@ class CafeController extends Controller
                 'noInvoice' => $order->no_invoice,
             ]);
 
+            // Notifikasi ke pelanggan pemilik akun (bila memesan dengan token login)
+            if ($user) {
+                \App\Services\AdminNotifier::pushUser(\Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->first(), [
+                    'tipe' => 'pembayaran_cafe_berhasil',
+                    'judul' => 'Pesanan Cafe Diterima ✅',
+                    'pesan' => "Pesanan cafe kamu ({$jumlahItem} item, {$order->nomor_meja}) senilai Rp "
+                        . number_format((float) $order->total_harga, 0, ',', '.') . ' sedang diproses.',
+                    'refId' => (string) $order->id,
+                    'source' => 'cafe',
+                ]);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Pesanan cafe berhasil dibuat',
