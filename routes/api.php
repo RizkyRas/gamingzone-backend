@@ -23,6 +23,26 @@ use App\Http\Controllers\Api\AccountLinkController;
 |--------------------------------------------------------------------------
 */
 
+// Health check: cek server & koneksi database (tanpa login)
+Route::get('/ping', function () {
+    $start = microtime(true);
+    try {
+        \Illuminate\Support\Facades\DB::select('select 1');
+        $db = 'terhubung';
+    } catch (\Throwable $e) {
+        $db = 'gagal terhubung';
+    }
+    $ok = $db === 'terhubung';
+
+    return response()->json([
+        'status' => $ok ? 'success' : 'error',
+        'message' => $ok ? 'Gaming Zone API aktif' : 'Gaming Zone API aktif, tetapi database tidak bisa diakses',
+        'database' => $db,
+        'waktu_db_ms' => round((microtime(true) - $start) * 1000),
+        'server_time' => now()->timezone('Asia/Jakarta')->toDateTimeString(),
+    ], $ok ? 200 : 503);
+});
+
 // Public Authentication
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
