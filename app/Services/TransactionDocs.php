@@ -27,6 +27,35 @@ class TransactionDocs
         return self::TYPES[$type]['table'];
     }
 
+    /** Data pendukung yang dimuat sekaligus untuk banyak baris (menghindari 1 query per baris) */
+    private static array $rooms = [];
+    private static array $emails = [];
+    private static array $items = [];
+
+    /**
+     * Muat sekaligus room, email akun, dan item pesanan untuk baris-baris yang belum punya dokumen `extra`
+     * (data dari REST API Laravel), sebelum toDoc dipanggil per baris.
+     */
+    public static function preload(string $type, iterable $rows): void
+    {
+        $plain = collect($rows)->filter(fn ($r) => empty($r->extra));
+        if ($plain->isEmpty()) return;
+        if ($type === 'bookings') {
+            $ids = $plain->pluck('room_id')->filter()->unique()->all();
+            if ($ids) self::$rooms = DB::table('rooms')->whereIn('id', $ids)->get()->keyBy('id')->all() + self::$rooms;
+            return;
+        }
+        $orderIds = $plain->pluck('id')->all();
+        foreach ($orderIds as $oid) self::$items[$oid] = [];
+        foreach (DB::table('order_items')->whereIn('order_id', $orderIds)->orderBy('id')->get() as $it) {
+            self::$items[$it->order_id][] = $it;
+        }
+        $userIds = $plain->pluck('user_id')->filter()->unique()->all();
+        if ($userIds) {
+            foreach (DB::table('users')->whereIn('id', $userIds)->pluck('email', 'id') as $uid => $em) self::$emails[$uid] = $em;
+        }
+    }
+
     /** Cari baris berdasarkan id dokumen (id Firestore lama) atau id MySQL */
     public static function findRow(string $type, string $id): ?object
     {
@@ -61,7 +90,7 @@ class TransactionDocs
         $created = $row->created_at ? ['__ts' => self::iso($row->created_at)] : null;
 
         if ($type === 'bookings') {
-            $room = $row->room_id ? DB::table('rooms')->where('id', $row->room_id)->first() : null;
+            $room = $row->room_id ? (self::$rooms[$row->room_id] ?? DB::table('rooms')->where('id', $row->room_id)->first()) : null;
             return [
                 'noInvoice' => $row->no_invoice,
                 'invoiceNo' => $row->no_invoice,
@@ -94,7 +123,7 @@ class TransactionDocs
             ];
         }
 
-        $items = DB::table('order_items')->where('order_id', $row->id)->get()->map(fn ($it) => [
+        $items = collect(self::$items[$row->id] ?? DB::table('order_items')->where('order_id', $row->id)->get())->map(fn ($it) => [
             'id' => (string) $it->menu_id,
             'nama' => $it->nama_menu,
             'harga' => (float) $it->harga,
@@ -106,7 +135,7 @@ class TransactionDocs
             && ($row->status_pembayaran === 'lunas' || in_array($row->status, ['selesai', 'diproses'], true));
 
         // Pesanan dari REST API Laravel (Postman) dengan akun: ambil email akunnya
-        $emailUser = $row->user_id ? DB::table('users')->where('id', $row->user_id)->value('email') : null;
+        $emailUser = $row->user_id ? (self::$emails[$row->user_id] ?? DB::table('users')->where('id', $row->user_id)->value('email')) : null;
 
         return [
             'noInvoice' => $row->no_invoice,

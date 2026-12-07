@@ -97,7 +97,9 @@ class TransactionDocController extends Controller
             });
         }
 
-        $docs = $q->get()->map(fn ($row) => $this->docFor($request, $type, $row))->values();
+        $rows = $q->get();
+        TransactionDocs::preload($type, $rows); // muat room/email/item sekaligus, bukan 1 query per baris
+        $docs = $rows->map(fn ($row) => $this->docFor($request, $type, $row))->values();
 
         return response()->json(['success' => true, 'data' => $docs]);
     }
